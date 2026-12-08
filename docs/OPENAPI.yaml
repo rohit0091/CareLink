@@ -1,0 +1,75 @@
+openapi: 3.0.3
+info:
+  title: CareLink API (Demo)
+  version: 0.1.0
+servers:
+  - url: https://drsljz2koi.execute-api.ap-south-1.amazonaws.com/v1
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200": { description: OK }
+  /me:
+    get:
+      summary: Get current user profile
+      responses:
+        "200": { description: Profile }
+    patch:
+      summary: Update current user profile
+      responses:
+        "200": { description: Updated }
+  /clinics:
+    get:
+      summary: List clinics by city
+      responses:
+        "200": { description: Clinic list }
+  /doctors:
+    get:
+      summary: Search doctors by specialization/clinic
+      responses:
+        "200": { description: Doctor list }
+  /doctors/{id}/availability:
+    get:
+      summary: Get available slots for a doctor
+      responses:
+        "200": { description: Slot list }
+  /appointments:
+    get:
+      summary: List caller appointments
+      responses:
+        "200": { description: Appointment list }
+    post:
+      summary: Book an appointment atomically
+      responses:
+        "201": { description: Created }
+        "409": { description: SLOT_TAKEN }
+  /appointments/{id}/{action}:
+    post:
+      summary: Transition appointment (confirm, reject, cancel, complete)
+      responses:
+        "200": { description: Transitioned }
+  /admin/clinics:
+    get:
+      summary: List all clinics (platform_admin)
+      responses:
+        "200": { description: Clinics }
+    post:
+      summary: Create clinic (platform_admin)
+      responses:
+        "201": { description: Created }
+  /documents/upload-intents:
+    post:
+      summary: Create S3 pre-signed upload intent (local TDD)
+      responses:
+        "201": { description: Intent created }
+  /payments/verify-order:
+    post:
+      summary: Verify Razorpay test-mode signature (local TDD)
+      responses:
+        "200": { description: Captured }
+  /notifications:
+    get:
+      summary: List in-app notifications (local TDD)
+      responses:
+        "200": { description: Notification list }

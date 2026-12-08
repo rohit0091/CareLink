@@ -1,0 +1,19 @@
+{
+  "info": {
+    "name": "CareLink API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://drsljz2koi.execute-api.ap-south-1.amazonaws.com/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+    { "name": "Get Me", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/me" } },
+    { "name": "List Clinics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/clinics" } },
+    { "name": "Search Doctors", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/doctors" } },
+    { "name": "Book Appointment", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/appointments", "body": { "mode": "raw", "raw": "{\"doctorId\":\"<id>\",\"clinicId\":\"clinic-alpha\",\"startUtc\":\"2026-12-10T04:00:00.000Z\"}" } } },
+    { "name": "List Appointments", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/appointments" } },
+    { "name": "Admin List Clinics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/admin/clinics" } }
+  ]
+}
