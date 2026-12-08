@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "CareLink Demo",
+    "slug": "carelink-demo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.carelink.demo"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9062a065-5848-4007-a0ba-b23d9c2f796a"
+      }
+    }
+  }
+}

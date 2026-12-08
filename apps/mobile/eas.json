@@ -1,0 +1,20 @@
+{
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://drsljz2koi.execute-api.ap-south-1.amazonaws.com/v1",
+        "EXPO_PUBLIC_COGNITO_USER_POOL_ID": "ap-south-1_t18AagMJm",
+        "EXPO_PUBLIC_COGNITO_CLIENT_ID": "3elh2h71pdanu7abe9aii0asnd",
+        "EXPO_PUBLIC_AWS_REGION": "ap-south-1"
+      }
+    }
+  }
+}
