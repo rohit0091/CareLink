@@ -456,6 +456,36 @@
               "Method": "POST",
               "Auth": { "Authorizer": "CognitoAuthorizer" }
             }
+          },
+          "GetDownloadUrl": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/documents/{id}/download-url",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "DocumentsValidatorFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-documents-validator" },
+        "CodeUri": "../backend/dist/documents",
+        "Handler": "index.handler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "S3ReadPolicy": { "BucketName": { "Ref": "DocumentsBucket" } } }
+        ],
+        "Events": {
+          "S3UploadEvent": {
+            "Type": "S3",
+            "Properties": {
+              "Bucket": { "Ref": "DocumentsBucket" },
+              "Events": "s3:ObjectCreated:*"
+            }
           }
         }
       }
@@ -467,14 +497,41 @@
         "CodeUri": "../backend/dist/payments",
         "Handler": "index.handler",
         "Policies": [
-          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "SSMParameterReadPolicy": { "ParameterName": { "Fn::Sub": "carelink/${Stage}/razorpay-key-secret" } } }
         ],
         "Events": {
+          "CreateOrder": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/payments/create-order",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
           "VerifyOrder": {
             "Type": "HttpApi",
             "Properties": {
               "ApiId": { "Ref": "HttpApi" },
               "Path": "/payments/verify-order",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "RazorpayWebhook": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/payments/webhook",
+              "Method": "POST"
+            }
+          },
+          "RefundPayment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/payments/{id}/refund",
               "Method": "POST",
               "Auth": { "Authorizer": "CognitoAuthorizer" }
             }
@@ -498,6 +555,15 @@
               "ApiId": { "Ref": "HttpApi" },
               "Path": "/notifications",
               "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "MarkNotificationRead": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/notifications/{id}/read",
+              "Method": "POST",
               "Auth": { "Authorizer": "CognitoAuthorizer" }
             }
           }
