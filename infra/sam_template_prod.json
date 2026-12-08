@@ -1,0 +1,526 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "CareLink Serverless Backend (Free-Tier Demo - JSON Candidate)",
+  "Parameters": {
+    "Stage": {
+      "Type": "String",
+      "Default": "dev",
+      "AllowedValues": ["dev", "staging"]
+    },
+    "CorsOrigin": {
+      "Type": "String",
+      "Default": "https://care-link-web-gamma.vercel.app"
+    }
+  },
+  "Globals": {
+    "Function": {
+      "Runtime": "nodejs22.x",
+      "Timeout": 10,
+      "MemorySize": 256,
+      "Architectures": ["x86_64"],
+      "Environment": {
+        "Variables": {
+          "STAGE": { "Ref": "Stage" },
+          "CORS_ORIGIN": { "Ref": "CorsOrigin" },
+          "TABLE_NAME": { "Ref": "CareLinkTable" }
+        }
+      }
+    }
+  },
+  "Resources": {
+    "UserPool": {
+      "Type": "AWS::Cognito::UserPool",
+      "Properties": {
+        "UserPoolName": { "Fn::Sub": "carelink-${Stage}-users" },
+        "UsernameAttributes": ["email"],
+        "AutoVerifiedAttributes": ["email"],
+        "Policies": {
+          "PasswordPolicy": {
+            "MinimumLength": 8,
+            "RequireLowercase": true,
+            "RequireUppercase": true,
+            "RequireNumbers": true,
+            "RequireSymbols": false
+          }
+        },
+        "Schema": [
+          { "Name": "email", "Required": true, "Mutable": true },
+          { "Name": "name", "Required": false, "Mutable": true }
+        ]
+      }
+    },
+    "UserPoolClient": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "Properties": {
+        "ClientName": { "Fn::Sub": "carelink-${Stage}-client" },
+        "UserPoolId": { "Ref": "UserPool" },
+        "GenerateSecret": false,
+        "ExplicitAuthFlows": [
+          "ALLOW_USER_PASSWORD_AUTH",
+          "ALLOW_REFRESH_TOKEN_AUTH",
+          "ALLOW_USER_SRP_AUTH"
+        ],
+        "AccessTokenValidity": 60,
+        "IdTokenValidity": 60,
+        "RefreshTokenValidity": 7,
+        "TokenValidityUnits": {
+          "AccessToken": "minutes",
+          "IdToken": "minutes",
+          "RefreshToken": "days"
+        }
+      }
+    },
+    "PatientGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "patient",
+        "UserPoolId": { "Ref": "UserPool" },
+        "Description": "Patients booking appointments"
+      }
+    },
+    "DoctorGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "doctor",
+        "UserPoolId": { "Ref": "UserPool" },
+        "Description": "Doctors managing schedules and consultations"
+      }
+    },
+    "ClinicAdminGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "clinic_admin",
+        "UserPoolId": { "Ref": "UserPool" },
+        "Description": "Clinic administrators scoped to assigned clinics"
+      }
+    },
+    "PlatformAdminGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "platform_admin",
+        "UserPoolId": { "Ref": "UserPool" },
+        "Description": "Platform administrators"
+      }
+    },
+    "CareLinkTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": { "Fn::Sub": "carelink-${Stage}-data" },
+        "BillingMode": "PROVISIONED",
+        "ProvisionedThroughput": { "ReadCapacityUnits": 5, "WriteCapacityUnits": 5 },
+        "AttributeDefinitions": [
+          { "AttributeName": "PK", "AttributeType": "S" },
+          { "AttributeName": "SK", "AttributeType": "S" },
+          { "AttributeName": "GSI1PK", "AttributeType": "S" },
+          { "AttributeName": "GSI1SK", "AttributeType": "S" },
+          { "AttributeName": "GSI2PK", "AttributeType": "S" },
+          { "AttributeName": "GSI2SK", "AttributeType": "S" },
+          { "AttributeName": "GSI3PK", "AttributeType": "S" },
+          { "AttributeName": "GSI3SK", "AttributeType": "S" }
+        ],
+        "KeySchema": [
+          { "AttributeName": "PK", "KeyType": "HASH" },
+          { "AttributeName": "SK", "KeyType": "RANGE" }
+        ],
+        "GlobalSecondaryIndexes": [
+          {
+            "IndexName": "GSI1",
+            "KeySchema": [
+              { "AttributeName": "GSI1PK", "KeyType": "HASH" },
+              { "AttributeName": "GSI1SK", "KeyType": "RANGE" }
+            ],
+            "Projection": { "ProjectionType": "ALL" },
+            "ProvisionedThroughput": { "ReadCapacityUnits": 5, "WriteCapacityUnits": 5 }
+          },
+          {
+            "IndexName": "GSI2",
+            "KeySchema": [
+              { "AttributeName": "GSI2PK", "KeyType": "HASH" },
+              { "AttributeName": "GSI2SK", "KeyType": "RANGE" }
+            ],
+            "Projection": { "ProjectionType": "ALL" },
+            "ProvisionedThroughput": { "ReadCapacityUnits": 5, "WriteCapacityUnits": 5 }
+          },
+          {
+            "IndexName": "GSI3",
+            "KeySchema": [
+              { "AttributeName": "GSI3PK", "KeyType": "HASH" },
+              { "AttributeName": "GSI3SK", "KeyType": "RANGE" }
+            ],
+            "Projection": { "ProjectionType": "ALL" },
+            "ProvisionedThroughput": { "ReadCapacityUnits": 5, "WriteCapacityUnits": 5 }
+          }
+        ]
+      }
+    },
+    "HttpApi": {
+      "Type": "AWS::Serverless::HttpApi",
+      "Properties": {
+        "StageName": "v1",
+        "CorsConfiguration": {
+          "AllowOrigins": [{ "Ref": "CorsOrigin" }],
+          "AllowHeaders": ["Authorization", "Content-Type", "Idempotency-Key"],
+          "AllowMethods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+        },
+        "Auth": {
+          "Authorizers": {
+            "CognitoAuthorizer": {
+              "IdentitySource": "$request.header.Authorization",
+              "JwtConfiguration": {
+                "issuer": {
+                  "Fn::Sub": "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+                },
+                "audience": [{ "Ref": "UserPoolClient" }]
+              }
+            }
+          }
+        }
+      }
+    },
+    "HealthLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/carelink-${Stage}-health" },
+        "RetentionInDays": 7
+      }
+    },
+    "HealthFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-health" },
+        "CodeUri": "../backend/dist/health",
+        "Handler": "index.handler",
+        "Events": {
+          "GetHealth": {
+            "Type": "HttpApi",
+            "Properties": { "ApiId": { "Ref": "HttpApi" }, "Path": "/health", "Method": "GET" }
+          }
+        }
+      }
+    },
+    "MeLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/carelink-${Stage}-me" },
+        "RetentionInDays": 7
+      }
+    },
+    "MeFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-me" },
+        "CodeUri": "../backend/dist/me",
+        "Handler": "index.handler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "GetMe": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/me",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "PatchMe": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/me",
+              "Method": "PATCH",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "DirectoryLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/carelink-${Stage}-directory" },
+        "RetentionInDays": 7
+      }
+    },
+    "DirectoryFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-directory" },
+        "CodeUri": "../backend/dist/directory",
+        "Handler": "index.handler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "GetClinics": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/clinics",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "GetDoctors": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/doctors",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "GetDoctor": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/doctors/{id}",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "GetDoctorAvailability": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/doctors/{id}/availability",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "PutDoctorSchedule": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/doctor/schedule/{clinicId}",
+              "Method": "PUT",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "AppointmentsLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/carelink-${Stage}-appointments" },
+        "RetentionInDays": 7
+      }
+    },
+    "AppointmentsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-appointments" },
+        "CodeUri": "../backend/dist/appointments",
+        "Handler": "index.handler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "CreateAppointment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "ListAppointments": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "GetAppointment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments/{id}",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "ConfirmAppointment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments/{id}/confirm",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "RejectAppointment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments/{id}/reject",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "CancelAppointment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments/{id}/cancel",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "CompleteAppointment": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/appointments/{id}/complete",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "AdminLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/carelink-${Stage}-admin" },
+        "RetentionInDays": 7
+      }
+    },
+    "AdminFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-admin" },
+        "CodeUri": "../backend/dist/admin",
+        "Handler": "index.handler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "ListClinics": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/admin/clinics",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "CreateClinic": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/admin/clinics",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "DocumentsBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": { "Fn::Sub": "carelink-${Stage}-documents-${AWS::AccountId}" },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            { "ServerSideEncryptionByDefault": { "SSEAlgorithm": "AES256" } }
+          ]
+        }
+      }
+    },
+    "DocumentsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-documents" },
+        "CodeUri": "../backend/dist/documents",
+        "Handler": "index.handler",
+        "Environment": {
+          "Variables": {
+            "DOCUMENTS_BUCKET": { "Ref": "DocumentsBucket" }
+          }
+        },
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "S3CrudPolicy": { "BucketName": { "Ref": "DocumentsBucket" } } }
+        ],
+        "Events": {
+          "CreateUploadIntent": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/documents/upload-intents",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "PaymentsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-payments" },
+        "CodeUri": "../backend/dist/payments",
+        "Handler": "index.handler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }
+        ],
+        "Events": {
+          "VerifyOrder": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/payments/verify-order",
+              "Method": "POST",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    },
+    "NotificationsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "carelink-${Stage}-notifications" },
+        "CodeUri": "../backend/dist/notifications",
+        "Handler": "index.handler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }
+        ],
+        "Events": {
+          "ListNotifications": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/notifications",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ApiUrl": {
+      "Description": "HTTP API base URL (includes /v1 stage)",
+      "Value": { "Fn::Sub": "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1" }
+    },
+    "UserPoolId": {
+      "Description": "Cognito User Pool ID",
+      "Value": { "Ref": "UserPool" }
+    },
+    "UserPoolClientId": {
+      "Description": "Cognito User Pool Client ID",
+      "Value": { "Ref": "UserPoolClient" }
+    },
+    "TableName": {
+      "Description": "DynamoDB Table Name",
+      "Value": { "Ref": "CareLinkTable" }
+    }
+  }
+}
