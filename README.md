@@ -12,6 +12,10 @@
   - `apps/mobile`: Expo (React Native) Android app + `expo-secure-store`.
   - `infra`: AWS SAM template (`carelink-dev` in `ap-south-1`).
 
+## Live Demo
+- **Web App (Vercel):** https://care-link-web-gamma.vercel.app
+- **Android APK (EAS Preview Build):** https://expo.dev/accounts/theslayer007/projects/carelink-demo/builds/24f243d6-2a29-4294-8be0-690a910c73b2
+
 ## Deployed Endpoints (`ap-south-1`)
 - **API Base URL:** `https://drsljz2koi.execute-api.ap-south-1.amazonaws.com/v1`
 - **Cognito User Pool:** `ap-south-1_t18AagMJm`
