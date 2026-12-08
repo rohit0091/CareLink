@@ -3,8 +3,9 @@ packages:
   - "backend"
   - "apps/*"
 
-allowBuilds:
-  esbuild: set this to true or false
-
 onlyBuiltDependencies:
   - "esbuild"
+
+overrides:
+  react: "18.3.1"
+  react-dom: "18.3.1"
