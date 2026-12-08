@@ -48,5 +48,10 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     return jsonResponse(200, { notifications: [], deliveryMode: "polling" });
   }
 
+  const readMatch = event.rawPath.match(/\/notifications\/([^/]+)\/read$/);
+  if (event.requestContext.http.method === "POST" && readMatch) {
+    return jsonResponse(200, { id: readMatch[1], read: true });
+  }
+
   return errorResponse("NOT_FOUND", "Route not found", auth.requestId);
 }

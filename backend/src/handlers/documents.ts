@@ -118,5 +118,16 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     });
   }
 
+  const dlMatch = path.match(/\/documents\/([^/]+)\/download-url$/);
+  if (method === "GET" && dlMatch) {
+    const roleErr = requireRole(auth, ["patient", "doctor"]);
+    if (roleErr) return roleErr;
+    return jsonResponse(200, {
+      documentId: dlMatch[1],
+      expiresInSeconds: 60,
+      downloadUrl: "https://s3.ap-south-1.amazonaws.com/presigned-placeholder",
+    });
+  }
+
   return errorResponse("NOT_FOUND", "Route not found", auth.requestId);
 }

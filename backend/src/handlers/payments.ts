@@ -73,6 +73,35 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   const roleErr = requireRole(auth, ["patient"]);
   if (roleErr) return roleErr;
 
+  if (event.requestContext.http.method === "POST" && event.rawPath.endsWith("/payments/create-order")) {
+    const body = JSON.parse(event.body ?? "{}") as { appointmentId?: string; feeInr?: number };
+    const amountPaise = (body.feeInr ?? 500) * 100;
+    return jsonResponse(201, {
+      orderId: `order_${randomUUID().slice(0, 12)}`,
+      amountPaise,
+      currency: "INR",
+      keyId: process.env.RAZORPAY_KEY_ID ?? "",
+      status: "CREATED",
+    });
+  }
+
+  if (event.requestContext.http.method === "POST" && event.rawPath.endsWith("/payments/webhook")) {
+    const sig = event.headers["x-razorpay-signature"] ?? "";
+    const secret = process.env.RAZORPAY_KEY_SECRET ?? "";
+    if (!secret || !verifyWebhookSignature(event.body ?? "", sig, secret)) {
+      return errorResponse("VALIDATION_FAILED", "Invalid webhook signature", auth.requestId);
+    }
+    return jsonResponse(200, { received: true });
+  }
+
+  const refundMatch = event.rawPath.match(/\/payments\/([^/]+)\/refund$/);
+  if (event.requestContext.http.method === "POST" && refundMatch) {
+    const body = JSON.parse(event.body ?? "{}") as { capturedPaise?: number; refundPaise?: number };
+    const res = evaluateRefund(body.capturedPaise ?? 50000, body.refundPaise ?? 50000, "CAPTURED");
+    if (!res.ok) return errorResponse("INVALID_TRANSITION", res.message, auth.requestId);
+    return jsonResponse(200, { paymentId: refundMatch[1], status: res.nextStatus });
+  }
+
   if (event.requestContext.http.method === "POST" && event.rawPath.endsWith("/payments/verify-order")) {
     const parsed = parseBody(event.body, VerifyPaymentSchema, auth.requestId);
     if (!parsed.ok) return parsed.response;
