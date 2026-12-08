@@ -1,14 +1,11 @@
 # CareLink Progress
 
 ## RESUME BLOCK
-- Current phase / status: **Blocks 0–7 Complete (Tier A MVP Built & Backend Deployed)**
-- Last verified command + result:
-  - `pnpm test`: 10/10 passed (6 state machine + 4 authz)
-  - `npx tsx scripts/smoke-and-concurrency.ts`: 8/8 passed against live AWS API (`1` created, `9` `SLOT_TAKEN`, `10` throttled, `404` cross-clinic)
-  - `pnpm --filter @carelink/web build`: Next.js 15.5.29 production build succeeded
-- Decisions pending from human: Deploy `apps/web` to Amplify/Vercel and run `eas build --platform android --profile preview` for the APK.
+- Current phase / status: **AP1 Ready (Items 1–10 built & documented; awaiting deploy approval)**
+- Last verified command + result: `pnpm test`, `pnpm typecheck`, `pnpm build`, `sam validate --lint`
+- Decisions pending from human: `AP1 GO` + rotate Cognito demo passwords + create SSM SecureString for Razorpay
 - Next 3 tasks:
-  1. Deploy `apps/web` to Vercel Hobby or AWS Amplify Hosting
-  2. Run `eas build --platform android --profile preview` in `apps/mobile`
-  3. Rehearse 10-minute mentor demo using `docs/DEMO_SCRIPT.md`
+  1. Review AP1 & run `sam deploy --no-execute-changeset`
+  2. Deploy `sam_template_prod.json` after `AP2 GO`
+  3. Re-run live smoke tests
 - Known broken things: None
