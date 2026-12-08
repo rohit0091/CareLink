@@ -6,7 +6,12 @@ import {
 const API_URL = process.env.API_BASE_URL ?? "https://drsljz2koi.execute-api.ap-south-1.amazonaws.com/v1";
 const CLIENT_ID = process.env.COGNITO_CLIENT_ID ?? "3elh2h71pdanu7abe9aii0asnd";
 const REGION = process.env.AWS_REGION ?? "ap-south-1";
-const PASSWORD = process.env.DEMO_SEED_PASSWORD ?? "CareLinkDemo!2026";
+const PASSWORD = process.env.DEMO_SEED_PASSWORD;
+
+if (!PASSWORD) {
+  console.error("Missing DEMO_SEED_PASSWORD env var");
+  process.exit(1);
+}
 
 const cognito = new CognitoIdentityProviderClient({ region: REGION });
 

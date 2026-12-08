@@ -13,10 +13,10 @@ import { join } from "node:path";
 const REGION = process.env.AWS_REGION ?? "ap-south-1";
 const USER_POOL_ID = process.env.COGNITO_USER_POOL_ID;
 const TABLE_NAME = process.env.TABLE_NAME ?? "carelink-dev-data";
-const DEMO_PASSWORD = process.env.DEMO_SEED_PASSWORD ?? "CareLinkDemo!2026";
+const DEMO_PASSWORD = process.env.DEMO_SEED_PASSWORD;
 
-if (!USER_POOL_ID) {
-  console.error("Missing COGNITO_USER_POOL_ID env var");
+if (!USER_POOL_ID || !DEMO_PASSWORD) {
+  console.error("Missing COGNITO_USER_POOL_ID or DEMO_SEED_PASSWORD env var");
   process.exit(1);
 }
 
