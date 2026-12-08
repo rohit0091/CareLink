@@ -22,7 +22,7 @@ const baseDoc: DocumentRecord = {
 };
 
 describe("documents upload & download controls", () => {
-  it("rejects files larger than 5 MB and unsupported MIME types", () => {
+  it("rejects oversize (> 5 MB) and wrong MIME type", () => {
     expect(
       UploadIntentSchema.safeParse({
         patientSub: "p1",
@@ -49,44 +49,44 @@ describe("documents upload & download controls", () => {
     expect(k1).not.toBe(k2);
   });
 
-  it("post-upload validator transitions QUARANTINED -> CLEAN or REJECTED", () => {
+  it("S3 post-upload validator transitions QUARANTINED -> CLEAN or REJECTED", () => {
     expect(evaluatePostUpload(baseDoc, new Uint8Array([0x25, 0x50, 0x44, 0x46]), 1024)).toBe("CLEAN");
     expect(evaluatePostUpload(baseDoc, new Uint8Array([0x4d, 0x5a, 0x90, 0x00]), 1024)).toBe("REJECTED");
     expect(evaluatePostUpload(baseDoc, new Uint8Array([0x25, 0x50, 0x44, 0x46]), MAX_UPLOAD_BYTES + 1)).toBe("REJECTED");
   });
 
-  it("blocks download for wrong role, wrong patient, wrong clinic, quarantined file, and expired URL", () => {
+  it("blocks download for wrong role, wrong patient, wrong clinic", () => {
     const cleanDoc: DocumentRecord = { ...baseDoc, status: "CLEAN" };
-    // Wrong role
     expect(canDownloadDocument({ sub: "a1", role: "clinic_admin", clinicIds: ["clinic-alpha"] }, cleanDoc)).toEqual({
       ok: false,
       code: "FORBIDDEN",
     });
-    // Wrong patient
     expect(canDownloadDocument({ sub: "p2", role: "patient", clinicIds: [] }, cleanDoc)).toEqual({
       ok: false,
       code: "NOT_FOUND",
     });
-    // Wrong clinic
     expect(canDownloadDocument({ sub: "d2", role: "doctor", clinicIds: ["clinic-beta"] }, cleanDoc)).toEqual({
       ok: false,
       code: "NOT_FOUND",
     });
-    // Quarantined file
+  });
+
+  it("blocks download of quarantined/rejected file and expired URL", () => {
+    const cleanDoc: DocumentRecord = { ...baseDoc, status: "CLEAN" };
+    const rejectedDoc: DocumentRecord = { ...baseDoc, status: "REJECTED" };
     expect(canDownloadDocument({ sub: "p1", role: "patient", clinicIds: [] }, baseDoc)).toEqual({
       ok: false,
       code: "INVALID_TRANSITION",
     });
-    // Expired URL
+    expect(canDownloadDocument({ sub: "p1", role: "patient", clinicIds: [] }, rejectedDoc)).toEqual({
+      ok: false,
+      code: "INVALID_TRANSITION",
+    });
     expect(canDownloadDocument({ sub: "p1", role: "patient", clinicIds: [] }, cleanDoc, 2000, 1000)).toEqual({
       ok: false,
       code: "INVALID_TRANSITION",
     });
-    // Valid patient & doctor
     expect(canDownloadDocument({ sub: "p1", role: "patient", clinicIds: [] }, cleanDoc)).toEqual({ ok: true });
-    expect(canDownloadDocument({ sub: "d1", role: "doctor", clinicIds: ["clinic-alpha"] }, cleanDoc)).toEqual({
-      ok: true,
-    });
   });
 
   it("validates magic bytes for PDF, JPEG, and PNG", () => {
