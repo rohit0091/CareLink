@@ -1,9 +1,25 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 
+const DRY_RUN = process.argv.includes("--dry-run");
 const REGION = process.env.AWS_REGION ?? "ap-south-1";
 const TABLE_NAME = process.env.TABLE_NAME ?? "carelink-dev-data";
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
+
+async function writeBatchWithBackoff(
+  items: Array<{ PutRequest: { Item: Record<string, unknown> } }>,
+  maxRetries = 5
+) {
+  if (DRY_RUN) return;
+  let pending = items;
+  for (let attempt = 0; attempt <= maxRetries && pending.length > 0; attempt++) {
+    const res = await ddb.send(new BatchWriteCommand({ RequestItems: { [TABLE_NAME]: pending } }));
+    const unprocessed = res.UnprocessedItems?.[TABLE_NAME] ?? [];
+    if (unprocessed.length === 0) return;
+    pending = unprocessed as typeof items;
+    await new Promise((r) => setTimeout(r, 100 * 2 ** attempt));
+  }
+}
 
 async function main() {
   const now = new Date().toISOString();
@@ -22,14 +38,14 @@ async function main() {
     },
   }));
 
+  let batches = 0;
   for (let i = 0; i < items.length; i += 25) {
-    await ddb.send(
-      new BatchWriteCommand({
-        RequestItems: { [TABLE_NAME]: items.slice(i, i + 25) },
-      })
-    );
+    await writeBatchWithBackoff(items.slice(i, i + 25));
+    batches += 1;
   }
-  console.log("Seeded 1000 synthetic appointment records.");
+  console.log(
+    `${DRY_RUN ? "[DRY-RUN] " : ""}Prepared ${items.length} synthetic records in ${batches} batches (25/batch, exponential backoff).`
+  );
 }
 
 main().catch((err) => {

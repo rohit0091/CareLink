@@ -411,6 +411,24 @@
               "Method": "POST",
               "Auth": { "Authorizer": "CognitoAuthorizer" }
             }
+          },
+          "ListAudit": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/admin/audit",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
+          },
+          "GetMetrics": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "HttpApi" },
+              "Path": "/admin/metrics",
+              "Method": "GET",
+              "Auth": { "Authorizer": "CognitoAuthorizer" }
+            }
           }
         }
       }
