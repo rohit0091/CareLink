@@ -113,6 +113,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     loadInitial();
+    const timer = setInterval(() => {
+      loadInitial().catch(() => {});
+    }, 15000);
+    return () => clearInterval(timer);
   }, []);
 
   async function searchDoctors(spec: string) {

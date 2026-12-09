@@ -13,6 +13,11 @@ import {
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
 import { EMERGENCY_NOTICE } from "@carelink/shared";
+import {
+  enqueueOfflineAction,
+  flushOfflineQueue,
+  type OfflineAction,
+} from "./src/offlineQueue";
 
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
