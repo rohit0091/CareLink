@@ -21,6 +21,7 @@ import {
   type AuthContext,
 } from "../middleware/auth.js";
 import { errorResponse, jsonResponse, parseBody } from "../middleware/http.js";
+import { buildAuditItem } from "../middleware/audit.js";
 
 const logger = new Logger({ serviceName: "carelink-appointments" });
 
@@ -155,6 +156,7 @@ export async function handler(
       apptId,
       status,
       requestId: auth.requestId,
+      audit: buildAuditItem(auth.sub, "APPT_CREATED", apptId, clinicId),
     });
     return jsonResponse(201, { appointment: apptItem });
   }

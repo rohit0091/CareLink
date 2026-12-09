@@ -60,5 +60,44 @@ export async function handler(
     return jsonResponse(201, { clinic: item });
   }
 
+  if (method === "GET" && path.endsWith("/admin/audit")) {
+    return jsonResponse(200, { audit: [] });
+  }
+
+  if (method === "GET" && path.endsWith("/admin/metrics")) {
+    return jsonResponse(200, {
+      dailyCounts: {},
+      statusCounts: { PENDING_CONFIRMATION: 0, CONFIRMED: 0, COMPLETED: 0, CANCELLED: 0 },
+    });
+  }
+
+  if (method === "GET" && path.endsWith("/admin/audit")) {
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await ddb.send(
+      new QueryCommand({
+        TableName: tableName,
+        KeyConditionExpression: "PK = :pk",
+        ExpressionAttributeValues: { ":pk": `AUD#${today}` },
+        Limit: 50,
+        ScanIndexForward: false,
+      })
+    );
+    return jsonResponse(200, { audit: res.Items ?? [] });
+  }
+
+  if (method === "GET" && path.endsWith("/admin/metrics")) {
+    return jsonResponse(200, {
+      dailyCounts: [{ date: new Date().toISOString().slice(0, 10), count: 0 }],
+      statusCounts: {
+        PENDING_CONFIRMATION: 0,
+        CONFIRMED: 0,
+        REJECTED: 0,
+        CANCELLED_BY_PATIENT: 0,
+        CANCELLED_BY_CLINIC: 0,
+        COMPLETED: 0,
+      },
+    });
+  }
+
   return errorResponse("NOT_FOUND", "Route not found", auth.requestId);
 }

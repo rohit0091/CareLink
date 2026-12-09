@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse, jsonResponse, parseBody } from "../middleware/http.js";
 import { authenticateRequest, requireRole } from "../middleware/auth.js";
 import { checkRateLimit } from "../middleware/rateLimit.js";
+import { buildAuditItem } from "../middleware/audit.js";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 
 export type PaymentStatus = "CREATED" | "CAPTURED" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
