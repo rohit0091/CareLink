@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { useTheme } from "./ThemeProvider";
+import { MoonIcon, SunIcon } from "./icons";
 
 export function CareLinkLogo({ className = "h-8 w-8" }: { className?: string }) {
   return (
@@ -45,65 +47,30 @@ export function EcgLine({ className = "w-full h-12" }: { className?: string }) {
   );
 }
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-  const dims = size === "sm" ? "h-8 w-8 text-xs" : size === "lg" ? "h-12 w-12 text-base" : "h-10 w-10 text-sm";
-  return (
-    <div
-      className={`${dims} inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0E7C86] to-[#2563EB] font-semibold text-white shadow-sm`}
-      aria-hidden="true"
-    >
-      {initials || "CL"}
-    </div>
-  );
-}
-
-export function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    PENDING_CONFIRMATION: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
-    CONFIRMED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200",
-    COMPLETED: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200",
-    REJECTED: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200",
-    CANCELLED_BY_PATIENT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-    CANCELLED_BY_CLINIC: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200",
-  };
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-        styles[status] ?? "bg-slate-100 text-slate-700"
-      }`}
-    >
-      {status.replace(/_/g, " ")}
-    </span>
-  );
-}
-
-export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  function toggle() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-  }
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted, toggleTheme } = useTheme();
+  const dark = mounted && theme === "dark";
 
   return (
     <button
       type="button"
-      onClick={toggle}
-      aria-label="Toggle dark mode"
-      className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-200/80 dark:border-slate-700 px-3 py-2 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+      onClick={toggleTheme}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200/90 dark:border-slate-700/90 bg-white/80 dark:bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
     >
-      {dark ? "☀️ Light" : "🌙 Dark"}
+      {dark ? (
+        <SunIcon className="h-4 w-4 text-amber-400" />
+      ) : (
+        <MoonIcon className="h-4 w-4 text-slate-600" />
+      )}
+      {!compact && <span>{dark ? "Light" : "Dark"}</span>}
     </button>
   );
 }
+
+export * from "./primitives";
+export * from "./charts";
+export * from "./icons";
+export { useToast } from "./ToastProvider";
+export { useTheme } from "./ThemeProvider";
