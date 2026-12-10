@@ -2,8 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg: #f0fdfa;
+  --bg-secondary: #f8fafc;
+  --surface: rgba(255, 255, 255, 0.85);
+  --surface-solid: #ffffff;
+  --border: rgba(15, 23, 42, 0.08);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --primary-from: #0e7c86;
+  --primary-to: #2563eb;
+  --mint: #34d399;
+  --coral: #f97316;
+}
+
+.dark {
+  --bg: #0b1220;
+  --bg-secondary: #0f172a;
+  --surface: rgba(15, 23, 42, 0.8);
+  --surface-solid: #111c33;
+  --border: rgba(148, 163, 184, 0.14);
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  transition: background-color 250ms ease, color 250ms ease;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+.glass-card {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+
+@keyframes ecgDraw {
+  0% {
+    stroke-dashoffset: 420;
+    opacity: 0.4;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -420;
+    opacity: 0.4;
+  }
+}
+
+.animate-ecg {
+  stroke-dasharray: 420;
+  animation: ecgDraw 3.6s ease-in-out infinite;
+}
+
+@keyframes auroraFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.03);
+  }
+}
+
+.animate-float {
+  animation: auroraFloat 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ecg,
+  .animate-float {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
 }
